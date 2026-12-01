@@ -2,6 +2,7 @@ find_package(CppUTest CONFIG REQUIRED)
 
 add_executable(aoc_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/utils/math_tests.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/problems/day01_tests.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/problems/day02_tests.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/problems/day03_tests.cpp
