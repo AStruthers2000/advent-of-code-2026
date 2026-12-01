@@ -1,5 +1,7 @@
 #include <ctre.hpp>
 
+#include <cassert>
+
 import std;
 import aoc;
 
@@ -36,16 +38,43 @@ int main()
     //     std::println("{}", i);
     // }
 
-    std::string line = "aaa: bbb ccc ddd";
-    if (auto match = ctre::match<R"((?<src>[a-z]{3}): (.*)$)">(line))
-    {
-        std::println("{}\n", match.get<"src">().to_view());
+    // std::string line = "aaa: bbb ccc ddd";
+    // if (auto match = ctre::match<R"((?<src>[a-z]{3}): (.*)$)">(line))
+    // {
+    //     std::println("{}\n", match.get<"src">().to_view());
 
-        for (auto word : ctre::range<R"([a-z]{3})">(match.get<2>().to_view()))
-        {
-            std::println("{}", word.to_view());
-        }
+    //     for (auto word : ctre::range<R"([a-z]{3})">(match.get<2>().to_view()))
+    //     {
+    //         std::println("{}", word.to_view());
+    //     }
+    // }
+
+    using AoC::IO::read_file;
+    using AoC::IO::input_path;
+    using AoC::IO::InputType;
+    using AoC::Grid::Grid;
+
+    auto lines = read_file(input_path(1, InputType::Example));
+    Grid<char> grid(lines, [](char c) { return c; });
+    assert('.' == grid.at({0, 0}).value_or('\0'));
+    assert('x' == grid.at({7, 1}).value_or('\0'));
+    auto row = grid.get_row(-1);
+    auto col = grid.get_col(9);
+
+    grid.for_each([](char& e, glm::vec2 pos)
+    {
+        std::println("Element={} @ ({}, {})", e, pos.x, pos.y);
+    });
+
+    std::println("");
+
+    auto neighbors = grid.get_neighbors({7, 1}, true);
+    for (auto const& neighbor : neighbors)
+    {
+        auto [element, pos, dir] = neighbor;
+        std::println("Element={}, pos=({}, {}), dir={}", element, pos.x, pos.y, AoC::Grid::to_string(dir));
     }
+
 
     return 0;
 }
