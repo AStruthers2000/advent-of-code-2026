@@ -1,7 +1,23 @@
 cmake_minimum_required(VERSION 4.0)
 
-# Must be set before project() so the toolchain can be probed for `import std` support
-set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "451f2fe2-a8a2-47c3-bc32-94786d8fc91b")
+# Must be set before project() so the toolchain can be probed for `import std` support.
+# The activation UUID is an internal CMake implementation detail (see
+# Source/cmExperimental.cxx in CMake's repo) that changes between releases, so it has to be
+# selected per CMake version. cmake_minimum_required(VERSION 4.0) above already rules out
+# anything older than 4.0, which is why there is currently only one branch below.
+# If a newer CMake release changes the UUID again, find the new value for the
+# "CxxImportStd" feature at
+# https://gitlab.kitware.com/cmake/cmake/-/blob/v<version>/Source/cmExperimental.cxx
+# and add a matching elseif() branch above the else().
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0.0")
+    set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "d0edc3af-4c50-42ea-a356-e2862fe7a444")
+else()
+    message(FATAL_ERROR
+        "No known CMAKE_EXPERIMENTAL_CXX_IMPORT_STD activation UUID is configured for "
+        "CMake ${CMAKE_VERSION}. See the comment above this message in CMakeLists.txt "
+        "for how to look up and add the correct value.")
+endif()
+
 set(CMAKE_CXX_MODULE_STD ON)
 
 project(advent-of-code-2026 LANGUAGES CXX)
