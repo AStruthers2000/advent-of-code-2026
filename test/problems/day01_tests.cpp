@@ -24,12 +24,12 @@ TEST(Day01Tests, Part1ExampleAnswer)
 {
     auto const result = problem.part1();
     CHECK_TRUE(result.has_value());
-    CHECK_EQUAL(0, *result); // TODO: replace with day 01's known example answer for part 1
+    CHECK_EQUAL(186276, *result);
 }
 
 TEST(Day01Tests, Part2ExampleAnswer)
 {
     auto const result = problem.part2();
     CHECK_TRUE(result.has_value());
-    CHECK_EQUAL(0, *result); // TODO: replace with day 01's known example answer for part 2
+    CHECK_EQUAL(193050, *result);
 }
