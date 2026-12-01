@@ -8,7 +8,7 @@
 !CMakeLists.txt
 !.vscode/*
 !public/*
-!src/*
-!test/*
-!utils/*
+!src/**
+!test/**
+!utils/**
 !input/*/example.txt

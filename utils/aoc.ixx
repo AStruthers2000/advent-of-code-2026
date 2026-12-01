@@ -10,5 +10,6 @@ export import aoc.grid;
 export import aoc.io;
 export import aoc.math;
 export import aoc.parse;
+export import aoc.runner;
 export import aoc.solver;
 export import aoc.test;

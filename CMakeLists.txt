@@ -39,6 +39,24 @@ add_executable(aoc
     ${PROJECT_SOURCE_DIR}/src/main.cpp
 )
 
+target_sources(aoc
+    PUBLIC
+        FILE_SET CXX_MODULES FILES
+            src/problems/problems.ixx
+            src/problems/day01.ixx
+            src/problems/day02.ixx
+            src/problems/day03.ixx
+            src/problems/day04.ixx
+            src/problems/day05.ixx
+            src/problems/day06.ixx
+            src/problems/day07.ixx
+            src/problems/day08.ixx
+            src/problems/day09.ixx
+            src/problems/day10.ixx
+            src/problems/day11.ixx
+            src/problems/day12.ixx
+)
+
 target_include_directories(aoc
     PUBLIC
         ${PROJECT_SOURCE_DIR}/public

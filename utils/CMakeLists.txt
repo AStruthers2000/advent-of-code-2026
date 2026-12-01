@@ -19,6 +19,7 @@ target_sources(aoc_modules
             aoc.io.ixx
             aoc.math.ixx
             aoc.parse.ixx
+            aoc.runner.ixx
             aoc.solver.ixx
             aoc.test.ixx
 )
