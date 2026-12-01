@@ -86,6 +86,7 @@
             "command": "${workspaceFolder}\\build\\build\\Debug\\test\\aoc_tests.exe",
             "dependsOn": "Build: tests",
             "group": { "kind": "test", "isDefault": true },
+            "args": ["--day=1"],
             "problemMatcher": []
         }
     ]
