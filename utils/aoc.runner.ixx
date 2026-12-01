@@ -135,12 +135,12 @@ auto print_result(Result const& result) -> void
 
     std::println("//======================================================================\\\\");
     std::println("||  Stage               |  Runtime (seconds)     |  Percent of runtime  ||");
-    std::println("||----------------------+------------------------+-----------------------||");
+    std::println("||----------------------+------------------------+----------------------||");
     std::println("||  Loading/parsing     |  {:011.9f}           |  {:06.3f}%             ||", result.timing.load_seconds, percent_of(result.timing.load_seconds));
     std::println("||  Part 1              |  {:011.9f}           |  {:06.3f}%             ||", result.timing.part1_seconds, percent_of(result.timing.part1_seconds));
     std::println("||  Part 2              |  {:011.9f}           |  {:06.3f}%             ||", result.timing.part2_seconds, percent_of(result.timing.part2_seconds));
-    std::println("||----------------------+------------------------+-----------------------||");
-    std::println("||  Total time          |  {:011.9f}           |=======================||", total);
+    std::println("||----------------------+------------------------+----------------------||");
+    std::println("||  Total time          |  {:011.9f}           |======================||", total);
     std::println("\\\\======================================================================//");
 }
 
