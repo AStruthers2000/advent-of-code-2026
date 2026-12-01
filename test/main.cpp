@@ -1,8 +1,6 @@
-#include <iostream>
+#include <CppUTest/CommandLineTestRunner.h>
 
-// Placeholder: replace with the CppUTest runner once CppUTest is pulled in via Conan.
-int main()
+int main(int argc, char** argv)
 {
-    std::cout << "Running tests..." << std::endl;
-    return 0;
+    return CommandLineTestRunner::RunAllTests(argc, argv);
 }
