@@ -21,7 +21,7 @@ int main()
     runner.add(12, AoC::Problems::Day12{});
 
     // runner.run_all();
-    runner.run_day(1);
+    runner.run_day(2);
 
     return 0;
 }

@@ -24,7 +24,7 @@ TEST(Day02Tests, Part1ExampleAnswer)
 {
     auto const result = problem.part1();
     CHECK_TRUE(result.has_value());
-    CHECK_EQUAL(0, *result); // TODO: replace with day 02's known example answer for part 1
+    CHECK_EQUAL(16, *result); // TODO: replace with day 02's known example answer for part 1
 }
 
 TEST(Day02Tests, Part2ExampleAnswer)
