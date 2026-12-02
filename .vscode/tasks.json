@@ -4,10 +4,23 @@
         "options": {
             "shell": {
                 "executable": "cmd.exe",
-                "args": ["/d", "/c", "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\Tools\\VsDevCmd.bat\" -arch=x64 -host_arch=x64 &&"]
+                "args": ["/d", "/c", "call \"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\Tools\\VsDevCmd.bat\" -arch=x64 -host_arch=x64 &&"]
             }
         }
     },
+    "inputs": [
+        {
+            "id": "optimizationFlags",
+            "type": "pickString",
+            "description": "Release compiler flags",
+            "options": [
+                "/O2 /Ob2 /DNDEBUG",
+                "/O1 /Ob2 /DNDEBUG",
+                "/O3 /Ob2 /DNDEBUG"
+            ],
+            "default": "/O2 /Ob2 /DNDEBUG"
+        }
+    ],
     "tasks": [
         {
             "label": "Conan: Install",
@@ -87,6 +100,53 @@
             "dependsOn": "Build: tests",
             "group": { "kind": "test", "isDefault": true },
             "args": ["--day=1"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Conan: Install Release",
+            "type": "shell",
+            "command": "conan",
+            "args": [
+                "install", ".",
+                "--output-folder=build",
+                "--build=missing",
+                "-s", "build_type=Release",
+                "-c", "tools.cmake.cmaketoolchain:generator=Ninja"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "CMake: Configure Release",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--preset", "conan-release",
+                "-DBUILD_TESTING=OFF",
+                "-DCMAKE_CXX_FLAGS_RELEASE=${input:optimizationFlags}"
+            ],
+            "dependsOn": "Conan: Install Release",
+            "problemMatcher": []
+        },
+        {
+            "label": "Build: benchmark",
+            "type": "shell",
+            "command": "cmake",
+            "args": ["--build", "--preset", "conan-release", "--target", "aoc"],
+            "dependsOrder": "sequence",
+            "dependsOn": ["CMake: Configure Release", "IntelliSense: Release module locks"],
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Run: benchmark",
+            "type": "shell",
+            "command": "${workspaceFolder}\\build\\build\\Release\\aoc.exe",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "Build: benchmark",
             "problemMatcher": []
         }
     ]
