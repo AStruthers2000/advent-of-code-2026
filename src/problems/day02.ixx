@@ -25,81 +25,61 @@ public:
 
     std::optional<std::uint64_t> part1()
     {
-        m_current_position = 'r';
-
-        std::size_t dist{ 0 };
-        for (auto const& c : m_line)
-        {
-            dist += static_cast<std::uint64_t>(next_step(c));
-        }
-
-        return dist;
+        return static_cast<std::uint64_t>(program_distance(m_line));
     }
 
     std::optional<std::uint64_t> part2()
     {
-        m_current_position = 'r';
-
-        std::string program = m_line;
-        get_next_max(program, 0);
-
-        std::size_t dist{ 0 };
-        for (auto const& c : program)
-        {
-            dist += static_cast<std::uint64_t>(next_step(c));
-        }
-
-        return dist;
+        std::string program = sort_program(m_line);
+        return static_cast<std::uint64_t>(program_distance(program));
     }
 
 private:
-    std::size_t distance(char curr, char next)
+    std::size_t program_distance(std::string_view program)
     {
-        std::size_t dist = 0;
+        static auto distance = [](char curr, char next)
+        {
+            std::size_t dist = 0;
 
-        static std::string pattern = "roygbvroygbv";
-        std::size_t start = pattern.find_first_of(curr);
-        std::size_t jump = pattern.find_first_of(next, start + 1);
-        dist = jump - start;
+            static std::string pattern = "roygbvroygbv";
+            std::size_t start = pattern.find_first_of(curr);
+            std::size_t jump = pattern.find_first_of(next, start + 1);
+            dist = jump - start;
 
+            return dist;
+        };
+
+        char current{ 'r' };
+        std::size_t dist{ 0 };
+        for (auto const& c : program)
+        {
+            dist += distance(current, c);
+            current = c;
+        }
         return dist;
     }
 
-    std::size_t next_step(char next)
+    std::string sort_program(std::string_view program)
     {
-        auto dist = distance(m_current_position, next);
-        m_current_position = next;
-        return dist;
-    }
-
-    void get_next_max(std::string& program, std::size_t pos)
-    {
-        static std::string search_order = "rvbgyo";
-
-        bool no_more_chars{ false };
-        int i = 0;
-        std::size_t next{};
-        while ((next = program.find_first_of(search_order[i], pos)) == std::string::npos)
+        static std::map<char, int> distances = 
         {
-            ++i;
-            if (i >= search_order.size())
-            {
-                no_more_chars = true;
-                break;
-            }
-        }
+            { 'r', 6 },
+            { 'v', 5 },
+            { 'b', 4 },
+            { 'g', 3 },
+            { 'y', 2 },
+            { 'o', 1 }
+        };
 
-        if (no_more_chars)
+        std::string out{ program };
+        std::sort(out.begin(), out.end(), [](char const& left, char const& right)
         {
-            return;
-        }
-
-        std::swap(program[pos], program[next]);
-        get_next_max(program, pos+1);
+            return distances[left] > distances[right];
+        });
+        return out;
     }
 
     std::string m_line{};
-    char m_current_position = 'r';
 };
 
 } // namespace AoC::Problems
