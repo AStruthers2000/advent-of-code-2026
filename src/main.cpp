@@ -20,14 +20,13 @@ int main()
     runner.add(11, AoC::Problems::Day11{});
     runner.add(12, AoC::Problems::Day12{});
 
-#ifdef BENCHMARK_MODE
-    std::cout << "Running in benchmark mode" << std::endl;
-#else
-    std::cout << "Running in normal mode" << std::endl;
-#endif
+    int day = 2;
 
-    // runner.run_all();
-    runner.run_day(2);
+#ifdef BENCHMARK_MODE
+    runner.benchmark_day<10000>(day);
+#else
+    runner.run_day(day);
+#endif
 
     return 0;
 }

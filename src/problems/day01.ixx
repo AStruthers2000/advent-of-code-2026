@@ -19,7 +19,16 @@ public:
         auto lines = AoC::IO::read_file(AoC::IO::input_path(1, input_type));
         if (lines.empty()) return false;
 
-        for (auto const& line : lines)
+        m_lines = std::move(lines);
+        return true;
+    }
+
+    bool parse()
+    {
+        m_gizmo_counts.clear();
+        m_sorted_gizmos.clear();
+
+        for (auto const& line : m_lines)
         {
             int id = AoC::Parse::to_int<int>(line).value_or(0);
             if (m_gizmo_counts.contains(id))
@@ -60,6 +69,7 @@ public:
     }
 
 private:
+    std::vector<std::string> m_lines{};
     std::map<int, std::uint64_t> m_gizmo_counts{};
     std::vector<std::pair<int, std::uint64_t>> m_sorted_gizmos{};
 };

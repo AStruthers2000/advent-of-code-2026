@@ -18,40 +18,46 @@ export namespace AoC::Problems
 class Day02
 {
 public:
-    bool load(AoC::IO::InputType input_type = AoC::IO::InputType::Example)
+    bool load(AoC::IO::InputType input_type = AoC::IO::InputType::Input)
     {
         auto lines = AoC::IO::read_file(AoC::IO::input_path(2, input_type));
         if (lines.empty()) return false;
 
-        m_line = std::move(lines[0]);
+        m_lines = std::move(lines);
+        return true;
+    }
+
+    bool parse()
+    {
         return true;
     }
 
     std::optional<std::uint64_t> part1()
     {
-        return static_cast<std::uint64_t>(program_distance(m_line));
+        return static_cast<std::uint64_t>(program_distance(m_lines[0]));
     }
 
     std::optional<std::uint64_t> part2()
     {
-        std::uint64_t max = m_line.size() * 6;
+        std::string_view program = m_lines[0];
+        std::uint64_t max = program.size() * 6;
         std::uint64_t offset_from_max = 5;
-        if (!m_line.contains('o'))
+        if (!program.contains('o'))
         {
             offset_from_max--;
-            if (!m_line.contains('y'))
+            if (!program.contains('y'))
             {
                 offset_from_max--;
-                if (!m_line.contains('g'))
+                if (!program.contains('g'))
                 {
                     offset_from_max--;
-                    if (!m_line.contains('b'))
+                    if (!program.contains('b'))
                     {
                         offset_from_max--;
-                        if (!m_line.contains('v'))
+                        if (!program.contains('v'))
                         {
                             offset_from_max--;
-                            if (!m_line.contains('r'))
+                            if (!program.contains('r'))
                             {
                                 offset_from_max = max;
 
@@ -91,7 +97,7 @@ private:
         return dist;
     }
 
-    std::string m_line{};
+    std::vector<std::string> m_lines{};
 };
 
 } // namespace AoC::Problems

@@ -23,6 +23,11 @@ public:
         return true;
     }
 
+    bool parse()
+    {
+        return true; // TODO: process m_lines into the shared state used by both parts
+    }
+
     std::optional<std::uint64_t> part1()
     {
         return std::nullopt; // TODO: implement day 06 part 1

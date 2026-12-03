@@ -17,6 +17,7 @@ TEST_GROUP(Day12Tests)
     {
         bool const loaded = problem.load(AoC::IO::InputType::Example);
         CHECK_TRUE(loaded);
+        CHECK_TRUE(problem.parse());
     }
 };
 
