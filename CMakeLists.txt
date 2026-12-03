@@ -24,6 +24,8 @@ set(CMAKE_CXX_MODULE_STD ON)
 
 project(advent-of-code-2026 LANGUAGES CXX)
 
+option(AOC_BENCHMARK_MODE "Enable benchmark-specific code paths" OFF)
+
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -59,6 +61,10 @@ target_link_libraries(aoc
         aoc_modules
         problems_modules
 )
+
+if(AOC_BENCHMARK_MODE)
+    target_compile_definitions(aoc PRIVATE BENCHMARK_MODE)
+endif()
 
 # Test executable (launch target 2, only built during local development)
 if(BUILD_TESTING)
