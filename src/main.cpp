@@ -20,10 +20,10 @@ int main()
     runner.add(11, AoC::Problems::Day11{});
     runner.add(12, AoC::Problems::Day12{});
 
-    int day = 2;
+    int day = 3;
 
 #ifdef BENCHMARK_MODE
-    runner.benchmark_day<10000>(day);
+    runner.benchmark_day<1000>(day);
 #else
     runner.run_day(day);
 #endif

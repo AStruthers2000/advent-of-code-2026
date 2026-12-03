@@ -48,6 +48,8 @@ template<typename TGrid>
 class Grid
 {
 public:
+    Grid() = default;
+
     Grid (glm::vec2 dims) : Grid(dims, TGrid{}) {}
 
     Grid(glm::vec2 dims, TGrid default_val)
