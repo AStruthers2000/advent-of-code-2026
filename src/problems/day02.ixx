@@ -3,6 +3,10 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 /// @brief Day 02 problem implementation
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+module;
+
+#include <cassert>
+
 export module problems.day02;
 
 import std;
@@ -14,7 +18,7 @@ export namespace AoC::Problems
 class Day02
 {
 public:
-    bool load(AoC::IO::InputType input_type = AoC::IO::InputType::Input)
+    bool load(AoC::IO::InputType input_type = AoC::IO::InputType::Example)
     {
         auto lines = AoC::IO::read_file(AoC::IO::input_path(2, input_type));
         if (lines.empty()) return false;
@@ -30,8 +34,36 @@ public:
 
     std::optional<std::uint64_t> part2()
     {
-        std::string program = sort_program(m_line);
-        return static_cast<std::uint64_t>(program_distance(program));
+        std::uint64_t max = m_line.size() * 6;
+        std::uint64_t offset_from_max = 5;
+        if (!m_line.contains('o'))
+        {
+            offset_from_max--;
+            if (!m_line.contains('y'))
+            {
+                offset_from_max--;
+                if (!m_line.contains('g'))
+                {
+                    offset_from_max--;
+                    if (!m_line.contains('b'))
+                    {
+                        offset_from_max--;
+                        if (!m_line.contains('v'))
+                        {
+                            offset_from_max--;
+                            if (!m_line.contains('r'))
+                            {
+                                offset_from_max = max;
+
+                                // program doesn't contain a single recognized letter...
+                                assert(false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return max - offset_from_max;
     }
 
 private:
@@ -57,26 +89,6 @@ private:
             current = c;
         }
         return dist;
-    }
-
-    std::string sort_program(std::string_view program)
-    {
-        static std::map<char, int> distances = 
-        {
-            { 'r', 6 },
-            { 'v', 5 },
-            { 'b', 4 },
-            { 'g', 3 },
-            { 'y', 2 },
-            { 'o', 1 }
-        };
-
-        std::string out{ program };
-        std::sort(out.begin(), out.end(), [](char const& left, char const& right)
-        {
-            return distances[left] > distances[right];
-        });
-        return out;
     }
 
     std::string m_line{};
