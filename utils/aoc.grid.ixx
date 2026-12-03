@@ -50,13 +50,14 @@ class Grid
 public:
     Grid() = default;
 
-    Grid (glm::vec2 dims) : Grid(dims, TGrid{}) {}
+    /// Dimensions are (rows, cols); positions are (row, col).
+    Grid(glm::ivec2 dims) : Grid(dims, TGrid{}) {}
 
-    Grid(glm::vec2 dims, TGrid default_val)
+    Grid(glm::ivec2 dims, TGrid default_val)
     : m_dims(dims)
     {
-        m_data.resize(dims.x * dims.y);
-        std::fill(m_data.begin(), m_data.end(), default_val);
+        assert(dims.x >= 0 && dims.y >= 0);
+        m_data.assign(dims.x, std::vector<TGrid>(dims.y, default_val));
     }
 
     template<std::ranges::random_access_range TLines>
@@ -65,98 +66,88 @@ public:
     {
         std::size_t rows = std::ranges::size(lines);
         std::size_t cols = rows > 0 ? std::string_view{lines[0]}.size() : 0;
-        m_dims = glm::vec2{ static_cast<float>(rows), static_cast<float>(cols) };
+        m_dims = glm::ivec2{ static_cast<int>(rows), static_cast<int>(cols) };
 
-        m_data.resize(rows * cols);
+        m_data.assign(rows, std::vector<TGrid>(cols));
         for (std::size_t i = 0; i < rows; ++i)
         {
             std::string_view line{lines[i]};
             assert(line.size() == cols);
             for (std::size_t j = 0; j < line.size(); ++j)
             {
-                m_data[i * cols + j] = translation_function(line[j]);
+                m_data[i][j] = translation_function(line[j]);
             }
         }
     }
 
-    std::optional<TGrid> at(glm::vec2 const& pos) const
+    bool in_bounds(glm::ivec2 const& pos) const
     {
-        int idx = flatten(pos);
-        if (idx < 0 || idx >= m_data.size())
+        return pos.x >= 0 && pos.x < m_dims.x && pos.y >= 0 && pos.y < m_dims.y;
+    }
+
+    std::optional<TGrid> at(glm::ivec2 const& pos) const
+    {
+        if (!in_bounds(pos))
         {
             return std::nullopt;
         }
-        return m_data[idx];
+        return m_data[pos.x][pos.y];
     }
 
     std::optional<std::vector<TGrid>> get_row(std::size_t row_num) const
     {
-        std::size_t const start_idx = flatten({ row_num, 0 });
-        std::size_t const count = m_dims.y;
-
-        if (start_idx < 0 || start_idx + count >= m_data.size())
+        if (row_num >= m_data.size())
         {
             return std::nullopt;
         }
-
-        std::vector<TGrid> row{ m_data.begin() + start_idx, m_data.begin() + start_idx + count };
-        return row;
+        return m_data[row_num];
     }
 
     std::optional<std::vector<TGrid>> get_col(std::size_t col_num) const
     {
-        std::size_t const start_idx = flatten({ 0, col_num });
-
-        if (start_idx < 0 || start_idx >= m_dims.y)
+        if (col_num >= get_col_count())
         {
             return std::nullopt;
         }
 
         std::vector<TGrid> col{};
-        for (std::size_t i = 0; i < m_dims.x; ++i)
+        col.reserve(m_data.size());
+        for (auto const& row : m_data)
         {
-            col.push_back(m_data[flatten({ i, col_num })]);
+            col.push_back(row[col_num]);
         }
         return col;
     }
 
     std::size_t get_row_count() const
     {
-        return m_dims.x;
+        return static_cast<std::size_t>(m_dims.x);
     }
 
     std::size_t get_col_count() const
     {
-        return m_dims.y;
+        return static_cast<std::size_t>(m_dims.y);
     }
 
-    bool in_bounds(glm::vec2 pos) const
+    void for_each(std::function<void(TGrid&, glm::ivec2)> process_element)
     {
-        int idx = flatten(pos);
-        if (idx < 0 || idx >= m_data.size())
+        for (int r = 0; r < m_dims.x; ++r)
         {
-            return false;
-        }
-        return true;
-    }
-
-    void for_each(std::function<void(TGrid&, glm::vec2)> process_element)
-    {
-        for (std::size_t i = 0; i < m_data.size(); ++i)
-        {
-            process_element(m_data[i], dimensionize(i));
+            for (int c = 0; c < m_dims.y; ++c)
+            {
+                process_element(m_data[r][c], glm::ivec2{ r, c });
+            }
         }
     }
 
-    std::vector<std::tuple<TGrid, glm::vec2, GridDirection>> get_neighbors(glm::vec2 position, bool include_diagonals) const
+    std::vector<std::tuple<TGrid, glm::ivec2, GridDirection>> get_neighbors(glm::ivec2 position, bool include_diagonals) const
     {
-        if (!(position.x >= 0 && position.x < m_dims.x && position.y >= 0 && position.y < m_dims.y) ||
-            std::floor(position.x) != position.x || std::floor(position.y) != position.y)
+        if (!in_bounds(position))
         {
             return {};
         }
 
-        std::vector<std::pair<glm::vec2, GridDirection>> neighbor_offsets = {
+        std::vector<std::pair<glm::ivec2, GridDirection>> neighbor_offsets = {
                 {{-1, 0},  GridDirection::UP},
                 {{1,  0},  GridDirection::DOWN},
                 {{0,  -1}, GridDirection::LEFT},
@@ -170,17 +161,13 @@ public:
             neighbor_offsets.push_back({{1,   1}, GridDirection::DOWN_RIGHT});
         }
 
-        std::vector<std::tuple<TGrid, glm::vec2, GridDirection>> neighbors{};
+        std::vector<std::tuple<TGrid, glm::ivec2, GridDirection>> neighbors{};
         for (auto const& [offset, direction] : neighbor_offsets)
         {
-            glm::vec2 pos{ position.x + offset.x, position.y + offset.y };
-            if (pos.x >= 0 && pos.x < m_dims.x && pos.y >= 0 && pos.y < m_dims.y)
+            glm::ivec2 const pos = position + offset;
+            if (in_bounds(pos))
             {
-                auto idx = flatten(pos);
-                if (idx >= 0 && static_cast<std::size_t>(idx) < m_data.size())
-                {
-                    neighbors.emplace_back(m_data[idx], pos, direction);
-                }
+                neighbors.emplace_back(m_data[pos.x][pos.y], pos, direction);
             }
         }
 
@@ -188,19 +175,8 @@ public:
     }
 
 private:
-    int flatten(glm::vec2 pos) const
-    {
-        return static_cast<int>(m_dims.y * pos.x + pos.y);
-    }
-
-    glm::vec2 dimensionize(int idx) const
-    {
-        int const cols = static_cast<int>(m_dims.y);
-        return glm::vec2{ static_cast<float>(idx / cols), static_cast<float>(idx % cols) };
-    }
-
-    glm::vec2 m_dims{};
-    std::vector<TGrid> m_data{};
+    glm::ivec2 m_dims{};
+    std::vector<std::vector<TGrid>> m_data{};
 };
 
 } // namespace AoC::Grid

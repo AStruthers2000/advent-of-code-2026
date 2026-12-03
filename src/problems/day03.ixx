@@ -32,7 +32,7 @@ public:
         });
 
         m_trees.clear();
-        m_grid.for_each([this](Tile& tile, glm::vec2 pos)
+        m_grid.for_each([this](Tile& tile, glm::ivec2 pos)
         {
             if (tile == Tile::Tree)
             {
@@ -47,15 +47,19 @@ public:
         std::uint64_t square_count{ 0 };
         for (auto const& pos : m_trees)
         {
-            auto const row = static_cast<std::size_t>(pos.x);
-            auto const col = static_cast<std::size_t>(pos.y);
-            auto const max_side = std::min(m_grid.get_row_count() - row, m_grid.get_col_count() - col);
-
-            for (std::size_t idx = 1; idx < max_side; ++idx)
+            for (int idx = 1; ; ++idx)
             {
-                if (m_grid.at({ row, col + idx }) == Tile::Tree &&
-                    m_grid.at({ row + idx, col }) == Tile::Tree &&
-                    m_grid.at({ row + idx, col + idx }) == Tile::Tree)
+                glm::ivec2 const right{ pos.x, pos.y + idx };
+                glm::ivec2 const down{ pos.x + idx, pos.y };
+                glm::ivec2 const diag{ pos.x + idx, pos.y + idx };
+                if (!m_grid.in_bounds(diag))
+                {
+                    break;
+                }
+
+                if (m_grid.at(right) == Tile::Tree &&
+                    m_grid.at(down) == Tile::Tree &&
+                    m_grid.at(diag) == Tile::Tree)
                 {
                     ++square_count;
                 }
@@ -67,27 +71,22 @@ public:
     std::optional<std::uint64_t> part2()
     {
         std::uint64_t square_count{ 0 };
-        
+        int const rows = static_cast<int>(m_grid.get_row_count());
+
         for (auto const& pos : m_trees)
         {
-            auto const row = static_cast<std::size_t>(pos.x);
-            auto const col = static_cast<std::size_t>(pos.y);
-
-            for (std::size_t r_idx = row; r_idx < m_grid.get_row_count(); ++r_idx)
+            for (int r_idx = pos.x; r_idx < rows; ++r_idx)
             {
-                for (std::size_t c_idx = 0; c_idx < col; ++c_idx)
+                for (int c_idx = 0; c_idx < pos.y; ++c_idx)
                 {
                     if (m_grid.at({ r_idx, c_idx }) == Tile::Tree)
                     {
-                        glm::vec2 delta = { r_idx - row, col - c_idx };
-                        glm::vec2 rot = { delta.y, delta.x };
+                        glm::ivec2 delta = { r_idx - pos.x, pos.y - c_idx };
+                        glm::ivec2 rot = { delta.y, delta.x };
 
-                        glm::vec2 r{ r_idx + rot.x, c_idx + rot.y };
-                        glm::vec2 s{ r.x - delta.x, r.y + delta.y };
-                        if (r.x >= 0 && r.x < m_grid.get_row_count() &&
-                            s.x >= 0 && s.x < m_grid.get_row_count() &&
-                            r.y >= 0 && r.y < m_grid.get_col_count() &&
-                            s.y >= 0 && s.y < m_grid.get_col_count())
+                        glm::ivec2 r{ r_idx + rot.x, c_idx + rot.y };
+                        glm::ivec2 s{ r.x - delta.x, r.y + delta.y };
+                        if (m_grid.in_bounds(r) && m_grid.in_bounds(s))
                         {
                             if (m_grid.at(r) == Tile::Tree &&
                                 m_grid.at(s) == Tile::Tree)
@@ -112,7 +111,7 @@ private:
 
     std::vector<std::string> m_lines{};
     AoC::Grid::Grid<Tile> m_grid{};
-    std::vector<glm::vec2> m_trees{};
+    std::vector<glm::ivec2> m_trees{};
 };
 
 } // namespace AoC::Problems

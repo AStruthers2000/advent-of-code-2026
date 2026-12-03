@@ -23,7 +23,7 @@ int main()
     int day = 3;
 
 #ifdef BENCHMARK_MODE
-    runner.benchmark_day<1000>(day);
+    runner.benchmark_day<10000>(day);
 #else
     runner.run_day(day);
 #endif
