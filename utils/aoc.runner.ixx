@@ -302,7 +302,7 @@ public:
         }
 
         BenchmarkStats stats{ .iterations = TIterations, .warmup_iterations = TWarmup };
-        for (auto const _ : std::views::iota(std::size_t{ 0 }, TIterations))
+        for (auto const i : std::views::iota(std::size_t{ 0 }, TIterations))
         {
             auto const result = solve_case(*it);
             if (!result.load_success)
@@ -315,6 +315,8 @@ public:
             stats.part1.add(result.timing.part1_seconds);
             stats.part2.add(result.timing.part2_seconds);
             stats.total.add(result.timing.total_seconds());
+
+            std::println("Iteration={}", i);
         }
 
         print_benchmark_result(day, stats);

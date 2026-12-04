@@ -14,11 +14,15 @@
             "type": "pickString",
             "description": "Release compiler flags",
             "options": [
+                "/O2 /Ob3 /Oi /Ot /GL /Gy /Gw /GS- /fp:fast /arch:AVX2 /DNDEBUG",
+                "/O2 /Ob3 /Oi /Ot /GL /Gy /Gw /GS- /DNDEBUG",
+                "/O2 /Ob3 /GL /DNDEBUG",
                 "/O2 /Ob2 /DNDEBUG",
+                "/Ox /Ob2 /DNDEBUG",
                 "/O1 /Ob2 /DNDEBUG",
-                "/O3 /Ob2 /DNDEBUG"
+                "/Od /DNDEBUG"
             ],
-            "default": "/O2 /Ob2 /DNDEBUG"
+            "default": "/O2 /Ob3 /Oi /Ot /GL /Gy /Gw /GS- /fp:fast /arch:AVX2 /DNDEBUG"
         }
     ],
     "tasks": [

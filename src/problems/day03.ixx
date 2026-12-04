@@ -79,21 +79,18 @@ public:
             {
                 for (int c_idx = 0; c_idx < pos.y; ++c_idx)
                 {
-                    if (m_grid.at({ r_idx, c_idx }) == Tile::Tree)
-                    {
-                        glm::ivec2 delta = { r_idx - pos.x, pos.y - c_idx };
-                        glm::ivec2 rot = { delta.y, delta.x };
+                    glm::ivec2 const delta = { r_idx - pos.x, pos.y - c_idx };
+                    glm::ivec2 const rot = { delta.y, delta.x };
 
-                        glm::ivec2 r{ r_idx + rot.x, c_idx + rot.y };
-                        glm::ivec2 s{ r.x - delta.x, r.y + delta.y };
-                        if (m_grid.in_bounds(r) && m_grid.in_bounds(s))
-                        {
-                            if (m_grid.at(r) == Tile::Tree &&
-                                m_grid.at(s) == Tile::Tree)
-                            {
-                                square_count++;
-                            }
-                        }
+                    glm::ivec2 const q{ r_idx, c_idx };
+                    glm::ivec2 const r{ r_idx + rot.x, c_idx + rot.y };
+                    glm::ivec2 const s{ r.x - delta.x, r.y + delta.y };
+
+                    if (m_grid.in_bounds(q) && m_grid.at(q) == Tile::Tree &&
+                        m_grid.in_bounds(r) && m_grid.at(r) == Tile::Tree &&
+                        m_grid.in_bounds(s) && m_grid.at(s) == Tile::Tree)
+                    {
+                        square_count++;
                     }
                 }
             }
