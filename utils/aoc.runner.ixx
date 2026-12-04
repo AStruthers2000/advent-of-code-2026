@@ -316,7 +316,7 @@ public:
             stats.part2.add(result.timing.part2_seconds);
             stats.total.add(result.timing.total_seconds());
 
-            std::println("Iteration={}", i);
+            // std::println("Iteration={}", i);
         }
 
         print_benchmark_result(day, stats);
