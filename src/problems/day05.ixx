@@ -26,61 +26,57 @@ public:
     bool parse()
     {
         std::string_view line = m_lines[0];
-        m_commands = AoC::Parse::split_any(line, " []");
-        std::erase_if(m_commands, [](std::string_view cmd){ return cmd.empty(); });
+        auto commands = AoC::Parse::split_any(line, " []");
+        std::erase_if(commands, [](std::string_view cmd){ return cmd.empty(); });
+
+        m_buttons.clear();
+        m_buttons.reserve(commands.size());
+        for (auto cmd : commands)
+        {
+            m_buttons.push_back(make_button(cmd));
+        }
         return true;
     }
 
     std::optional<std::uint64_t> part1()
     {
-        std::vector<std::string_view> sequence;
-        sequence.reserve(3);
+        std::vector<std::uint64_t> values;
+        values.reserve(1024);
+        explore(Display{}, 3, values);
 
-        std::uint64_t answer{ 0 };
-        std::set<std::uint64_t> found_numbers{};
-        explore("0", sequence, 3, [&](const auto& seq, const std::string& display)
-        {
-            std::uint64_t num = AoC::Parse::to_int<std::uint64_t>(display).value_or(0);
-            if (!found_numbers.contains(num))
-            {
-                answer += num;
-            }
-            found_numbers.emplace(num);
-        });
-        return answer;
+        std::ranges::sort(values);
+        auto const unique_end = std::ranges::unique(values).begin();
+        return std::accumulate(values.begin(), unique_end, std::uint64_t{ 0 });
     }
 
     std::optional<std::uint64_t> part2()
     {
-        std::set<std::string> displayed_values{ "0" };
-        std::queue<std::string> pending_values;
-        pending_values.push("0");
+        constexpr std::size_t max_len = 4;
+        std::vector<bool> seen(10'000 * max_len, false);
+        auto const key = [](Display d) { return static_cast<std::size_t>(d.value) * max_len + (d.length - 1); };
 
-        while(!pending_values.empty())
-        {
-            std::string pending = pending_values.front();
-            pending_values.pop();
-
-            for (auto const& cmd : m_commands)
-            {
-                std::string new_screen = simulate_button_press(pending, cmd);
-                if (new_screen.size() > 4)
-                {
-                    continue;    
-                }
-                
-                if (!displayed_values.contains(new_screen))
-                {
-                    pending_values.push(new_screen);
-                    displayed_values.emplace(new_screen);
-                }
-            }
-        }
+        std::vector<Display> pending;
+        pending.reserve(seen.size());
+        pending.push_back(Display{});
+        seen[key(pending.front())] = true;
 
         std::uint64_t answer{ 0 };
-        for (auto const& value : displayed_values)
+        for (std::size_t head = 0; head < pending.size(); ++head)
         {
-            answer += AoC::Parse::to_int<std::uint64_t>(value).value_or(0);
+            Display const current = pending[head];
+            answer += current.value;
+
+            for (auto const& button : m_buttons)
+            {
+                Display const next = press(current, button);
+                if (next.length > max_len) continue;
+
+                auto const k = key(next);
+                if (seen[k]) continue;
+
+                seen[k] = true;
+                pending.push_back(next);
+            }
         }
         return answer;
     }
@@ -88,7 +84,6 @@ public:
 private:
     enum class ButtonType
     {
-        None,
         Number,
         Multiply,
         Divide,
@@ -96,120 +91,119 @@ private:
         Oct,
         Bksp,
     };
-
-    std::string button_type_to_string(ButtonType type)
+    
+    struct Display
     {
-        switch (type)
+        std::uint64_t value{ 0 };
+        std::uint32_t length{ 1 };
+    };
+
+    struct Button
+    {
+        ButtonType type{};
+        std::uint64_t operand{ 0 };   // Number: literal value, Multiply/Divide: factor, Transform: 'from' digit
+        std::uint64_t operand2{ 0 };  // Number: digit count, Transform: 'to' digit
+    };
+
+    static std::uint32_t digit_count(std::uint64_t value)
+    {
+        std::uint32_t count = 1;
+        while (value >= 10)
         {
-            case ButtonType::None: return "None";
-            case ButtonType::Number: return "Number";
-            case ButtonType::Multiply: return "Multiply";
-            case ButtonType::Divide: return "Divide";
-            case ButtonType::Transform: return "Transform";
-            case ButtonType::Oct: return "Oct";
-            case ButtonType::Bksp: return "Bksp";
-            default: return "Unknown";
+            value /= 10;
+            ++count;
         }
+        return count;
     }
 
-    ButtonType classify_button(std::string_view button)
+    static std::uint64_t pow10(std::uint32_t exponent)
     {
-        if (AoC::Parse::to_int<int>(button).has_value()) return ButtonType::Number;
-        else if (button[0] == '*') return ButtonType::Multiply;
-        else if (button[0] == '/') return ButtonType::Divide;
-        else if (button[1] == '-') return ButtonType::Transform;
-        else if (button == "oct") return ButtonType::Oct;
-        else if (button == "bksp") return ButtonType::Bksp;
-        else return ButtonType::None;
+        std::uint64_t result = 1;
+        while (exponent-- > 0) result *= 10;
+        return result;
     }
 
-    std::string simulate_button_press(std::string_view displayed_value, std::string_view button)
+    static Button make_button(std::string_view button)
     {
-        std::string new_display{ displayed_value };
-        ButtonType type = classify_button(button);
-        switch(type)
+        if (auto number = AoC::Parse::to_int<std::uint64_t>(button))
+        {
+            return { ButtonType::Number, *number, button.size() };
+        }
+
+        if (button[0] == '*') return { ButtonType::Multiply, static_cast<std::uint64_t>(button[1] - '0') };
+        if (button[0] == '/') return { ButtonType::Divide, static_cast<std::uint64_t>(button[1] - '0') };
+        if (button[1] == '-') return { ButtonType::Transform, static_cast<std::uint64_t>(button[0] - '0'), static_cast<std::uint64_t>(button[3] - '0') };
+        if (button == "oct") return { ButtonType::Oct };
+        return { ButtonType::Bksp };
+    }
+
+    static Display from_value(std::uint64_t value)
+    {
+        return { value, digit_count(value) };
+    }
+
+    static Display press(Display display, Button const& button)
+    {
+        switch (button.type)
         {
             case ButtonType::Number:
-            {
-                if (AoC::Parse::to_int<std::uint64_t>(displayed_value).value_or(0) == 0)
-                {
-                    new_display = std::string(button);
-                }
-                else
-                {
-                    new_display += std::string(button);
-                }
-                break;
-            }
+                if (display.value == 0) return { button.operand, static_cast<std::uint32_t>(button.operand2) };
+                return { display.value * pow10(static_cast<std::uint32_t>(button.operand2)) + button.operand, display.length + static_cast<std::uint32_t>(button.operand2) };
+
             case ButtonType::Multiply:
-            {
-                std::uint64_t current_value = AoC::Parse::to_int<std::uint64_t>(displayed_value).value_or(0);
-                std::uint64_t button_value = AoC::Parse::to_int<std::uint64_t>(std::string{ button[1] }).value_or(0);
-                new_display = std::to_string(current_value * button_value);
-                break;
-            }
+                return from_value(display.value * button.operand);
+
             case ButtonType::Divide:
-            {
-                std::uint64_t current_value = AoC::Parse::to_int<std::uint64_t>(displayed_value).value_or(0);
-                std::uint64_t button_value = AoC::Parse::to_int<std::uint64_t>(std::string{ button[1] }).value_or(0);
-                new_display = std::to_string(current_value / button_value);
-                break;
-            }
+                return from_value(display.value / button.operand);
+
             case ButtonType::Transform:
             {
-                char a = button[0];
-                char b = button[3];
-                for (std::size_t i = 0; i < new_display.size(); ++i)
+                std::uint64_t result = 0;
+                std::uint64_t place = 1;
+                std::uint64_t rest = display.value;
+                for (std::uint32_t i = 0; i < display.length; ++i)
                 {
-                    if (new_display[i] == a) new_display[i] = b;
+                    std::uint64_t digit = rest % 10;
+                    rest /= 10;
+                    if (digit == button.operand) digit = button.operand2;
+                    result += digit * place;
+                    place *= 10;
                 }
-                break;
+                return { result, display.length };
             }
+
             case ButtonType::Oct:
             {
-                std::stringstream ss;
-                ss << std::oct << AoC::Parse::to_int<std::uint64_t>(displayed_value).value_or(0);
-                new_display = ss.str();
-                break;
+                std::uint64_t result = 0;
+                std::uint64_t place = 1;
+                for (std::uint64_t rest = display.value; rest != 0; rest >>= 3)
+                {
+                    result += (rest & 7) * place;
+                    place *= 10;
+                }
+                return from_value(result);
             }
+
             case ButtonType::Bksp:
-            {
-                if (displayed_value.size() == 1)
-                {
-                    new_display = "0";
-                }
-                else
-                {
-                    new_display = std::string{ displayed_value.begin(), displayed_value.end() - 1 };
-                }
-                break;
-            }
-            default:
-                std::println("Unrecognized button");
-                break;
+                if (display.length == 1) return {};
+                return { display.value / 10, display.length - 1 };
         }
-        return new_display;
+        return display;
     }
 
-    template <typename Visitor>
-    void explore(std::string_view display,
-                std::vector<std::string_view>& sequence,
-                std::size_t max_len,
-                Visitor&& visit)
+    void explore(Display display, std::size_t depth, std::vector<std::uint64_t>& values) const
     {
-        if (sequence.size() == max_len) return;
-        for (auto button : m_commands)
+        if (depth == 0) return;
+        for (auto const& button : m_buttons)
         {
-            std::string next = simulate_button_press(display, button);
-            sequence.push_back(button);
-            visit(sequence, next);
-            explore(next, sequence, max_len, visit);
-            sequence.pop_back();
+            Display const next = press(display, button);
+            values.push_back(next.value);
+            explore(next, depth - 1, values);
         }
     }
 
     std::vector<std::string> m_lines{};
-    std::vector<std::string_view> m_commands{};
+    std::vector<Button> m_buttons{};
 };
 
 } // namespace AoC::Problems
