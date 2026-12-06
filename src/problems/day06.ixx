@@ -30,26 +30,14 @@ public:
         // Create edges of graph
         for (auto const& line : m_lines)
         {
-            auto split = AoC::Parse::split(line, "-");
-            std::optional<int> light = AoC::Parse::to_int<int>(split[0]);
-            auto split_connections = AoC::Parse::split(split[1], ",");
-            std::vector<std::optional<int>> connections;
-            connections.reserve(split_connections.size());
-            for (auto const& connection : split_connections)
-            {
-                connections.push_back(AoC::Parse::to_int<int>(connection));
-            }
+            // "5-7,6,2" -> { 5, 7, 6, 2 }: first is the light, the rest are its connections
+            auto const ids = AoC::Parse::extract_ints<int>(line);
+            if (ids.size() < 2) continue;
 
-            if (light.has_value())
+            for (int const connection : ids | std::views::drop(1))
             {
-                for (auto const& connection : connections)
-                {
-                    if (connection.has_value())
-                    {
-                        m_lights[light.value()].emplace(connection.value());
-                        m_lights[connection.value()].emplace(light.value());
-                    }
-                }
+                m_lights[ids[0]].emplace(connection);
+                m_lights[connection].emplace(ids[0]);
             }
         }
 
