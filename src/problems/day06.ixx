@@ -144,14 +144,16 @@ public:
 
         auto candidate_rotations = [](glm::ivec2 const& coords) -> std::vector<glm::ivec2>
         {
-            return { {  coords.x,  coords.y },
-                        {  coords.y,  coords.x },
-                        { -coords.x,  coords.y },
-                        {  coords.x, -coords.y },
-                        { -coords.x, -coords.y },
-                        { -coords.y,  coords.x },
-                        {  coords.y, -coords.x },
-                        { -coords.y, -coords.x },
+            return
+            { 
+                {  coords.x,  coords.y },
+                {  coords.y,  coords.x },
+                { -coords.x,  coords.y },
+                {  coords.x, -coords.y },
+                { -coords.x, -coords.y },
+                { -coords.y,  coords.x },
+                {  coords.y, -coords.x },
+                { -coords.y, -coords.x },
             };
         };
 
