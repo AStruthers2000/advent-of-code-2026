@@ -94,6 +94,25 @@ public:
         return m_data[pos.x][pos.y];
     }
 
+    TGrid* get(glm::ivec2 const& pos)
+    {
+        if (!in_bounds(pos))
+        {
+            return nullptr;
+        }
+        return &m_data[pos.x][pos.y];
+    }
+
+    bool set(glm::ivec2 const& pos, TGrid const& value)
+    {
+        if (!in_bounds(pos))
+        {
+            return false;
+        }
+        m_data[pos.x][pos.y] = value;
+        return true;
+    }
+
     std::optional<std::vector<TGrid>> get_row(std::size_t row_num) const
     {
         if (row_num >= m_data.size())
