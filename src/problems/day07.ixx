@@ -27,27 +27,40 @@ public:
 
     bool parse()
     {
+        m_nodes.clear();
         for (auto const& line : m_lines)
         {
             auto classification = classify_line(line);
             m_nodes[classification.node_name] = std::move(classification);
+            // if (classification.relativity == Relativity::ExactLocation)
+            // {
+            //     glm::ivec2 pos = std::get<glm::ivec2>(classification.relativity_info);
+            //     m_known[classification.node_name] = pos;
+            // }
+            // else
+            // {
+            //     m_constraints.push_back(std::move(classification));
+            // }
         }
+
+        // solve_nodes();
 
         return true;
     }
 
     std::optional<std::uint64_t> part1()
     {
+        m_positions.clear();
         glm::ivec2 loc = get_node_coords("SHOVEL");
-        std::println("SHOVEL location=({}, {})", loc.x, loc.y);
-        return 0;
+        // std::println("SHOVEL location=({}, {})", loc.x, loc.y);
+        return loc.x * 100'000 + loc.y;
     }
 
     std::optional<std::uint64_t> part2()
     {
-        glm::ivec2 loc = get_node_coords("X");
-        std::println("X location=({}, {})", loc.x, loc.y);
-        return 0;
+        // glm::ivec2 loc = m_known["X"];
+        // std::println("X location=({}, {})", loc.x, loc.y);
+        return std::nullopt;
     }
 
 private:
@@ -126,9 +139,67 @@ private:
         }
     }
 
+    // void solve_nodes()
+    // {
+    //     bool progress = true;
+    //     while (progress)
+    //     {
+    //         progress = false;
+    //         for (auto const& node : m_constraints)
+    //         {
+    //             if (node.relativity == Relativity::Offset)
+    //             {
+    //                 std::string const& parent = node.offset_from_node.value();
+    //                 glm::ivec2 offset = std::get<glm::ivec2>(node.relativity_info);
+    //                 if (m_known.contains(node.node_name) && !m_known.contains(parent))
+    //                 {
+    //                     m_known[parent] = m_known[node.node_name] - offset;
+    //                     progress = true;
+    //                 }
+    //                 else if (m_known.contains(parent) && !m_known.contains(node.node_name))
+    //                 {
+    //                     m_known[node.node_name] = m_known[parent] + offset;
+    //                     progress = true;
+    //                 }
+    //             }
+    //             else if (node.relativity == Relativity::Between)
+    //             {
+    //                 auto between = std::get<std::array<std::string, 2>>(node.relativity_info);
+    //                 std::string const& left = between[0];
+    //                 std::string const& right = between[1];
+    //                 if (m_known.contains(left) && m_known.contains(right) && !m_known.contains(node.node_name))
+    //                 {
+    //                     glm::ivec2 a = m_known[left];
+    //                     glm::ivec2 b = m_known[right];
+    //                     m_known[node.node_name] = glm::ivec2{ (a.x + b.x) / 2, (a.y + b.y) / 2 };
+    //                     progress = true;
+    //                 }
+    //                 else if (m_known.contains(node.node_name) && m_known.contains(left) && !m_known.contains(right))
+    //                 {
+    //                     glm::ivec2 c = m_known[node.node_name];
+    //                     glm::ivec2 a = m_known[left];
+    //                     m_known[right] = 2 * c - a;
+    //                     progress = true;
+    //                 }
+    //                 else if (m_known.contains(node.node_name) && m_known.contains(right) && !m_known.contains(left))
+    //                 {
+    //                     glm::ivec2 c = m_known[node.node_name];
+    //                     glm::ivec2 b = m_known[right];
+    //                     m_known[left] = 2 * c - b;
+    //                     progress = true;
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
+
     std::vector<std::string> m_lines{};
     std::map<std::string, Classification> m_nodes{};
     std::map<std::string, glm::ivec2> m_positions{};
+
+
+    // std::vector<Classification> m_constraints{};
+    // std::map<std::string, glm::ivec2> m_known{};
 };
 
 } // namespace AoC::Problems
