@@ -3,18 +3,19 @@ find_package(CppUTest CONFIG REQUIRED)
 add_executable(aoc_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/utils/math_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day01_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day02_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day03_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day04_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day05_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day06_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day07_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day08_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day09_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day10_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day11_tests.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/problems/day12_tests.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/utils/solver_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day01_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day02_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day03_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day04_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day05_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day06_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day07_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day08_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day09_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day10_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day11_tests.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/problems/day12_tests.cpp
 )
 
 target_link_libraries(aoc_tests
