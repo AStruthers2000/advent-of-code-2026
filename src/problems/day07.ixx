@@ -28,10 +28,28 @@ public:
     bool parse()
     {
         m_nodes.clear();
+        m_all_node_names.clear();
         for (auto const& line : m_lines)
         {
             auto classification = classify_line(line);
-            m_nodes[classification.node_name] = std::move(classification);
+
+            // Build set of all node names
+            m_all_node_names.emplace(classification.node_name);
+            if (classification.relativity == Relativity::Between)
+            {
+                auto between = std::get<std::array<std::string, 2>>(classification.relativity_info);
+                m_all_node_names.emplace(between[0]);
+                m_all_node_names.emplace(between[1]);
+            }
+            else if (classification.relativity == Relativity::Offset)
+            {
+                m_all_node_names.emplace(classification.offset_from_node.value());
+            }
+
+            // Move the classification into the the nodes collection
+            auto name = classification.node_name;
+            m_nodes[std::move(name)] = std::move(classification);
+
             // if (classification.relativity == Relativity::ExactLocation)
             // {
             //     glm::ivec2 pos = std::get<glm::ivec2>(classification.relativity_info);
@@ -58,9 +76,32 @@ public:
 
     std::optional<std::uint64_t> part2()
     {
-        // glm::ivec2 loc = m_known["X"];
+        m_system.clear();
+        build_system();
+
+        auto solve_for = [this](std::string const& node) -> std::optional<glm::ivec2>
+        {
+            auto system = AoC::Solver::solve_linear_system(m_system, m_all_node_names.size());
+            if (!system.has_value()) return std::nullopt;
+
+            AoC::Solver::LinearSystem solution = system.value();
+
+            auto const col = name_to_column(node);
+            auto const pos = solution.value(col);
+            if (!pos.has_value()) return std::nullopt;
+            
+            int x = static_cast<int>(std::llround(pos.value()[0]));
+            int y = static_cast<int>(std::llround(pos.value()[1]));
+            glm::ivec2 coords{ x, y };
+            return coords;
+        };
+
+        auto val = solve_for("X");
+        if (!val.has_value()) return std::nullopt;
+
+        glm::ivec2 loc = val.value();
         // std::println("X location=({}, {})", loc.x, loc.y);
-        return std::nullopt;
+        return loc.x * 100'000 + loc.y;
     }
 
 private:
@@ -139,6 +180,53 @@ private:
         }
     }
 
+    void build_system()
+    {
+        // There are m_lines.size() rows in my system, with m_all_node_names.size() + 2 columns per row
+        m_system.resize(m_lines.size());
+
+        std::size_t const num_nodes = m_all_node_names.size();
+        std::size_t const x_col = num_nodes;
+        std::size_t const y_col = x_col + 1;
+
+        for (std::size_t row = 0; row < m_system.size(); ++row)
+        {
+            m_system[row].resize(num_nodes + 2, 0);
+            Classification node = classify_line(m_lines[row]);
+            switch (node.relativity)
+            {
+                case Relativity::ExactLocation:
+                {
+                    glm::ivec2 pos = std::get<glm::ivec2>(node.relativity_info);
+                    m_system[row][name_to_column(node.node_name)] = 1;
+                    m_system[row][x_col] = pos.x;
+                    m_system[row][y_col] = pos.y;
+                    break;
+                }
+                case Relativity::Between:
+                {
+                    auto between = std::get<std::array<std::string, 2>>(node.relativity_info);
+                    m_system[row][name_to_column(node.node_name)] = 2;
+                    m_system[row][name_to_column(between[0])] = -1;
+                    m_system[row][name_to_column(between[1])] = -1;
+                    m_system[row][x_col] = 0;
+                    m_system[row][y_col] = 0;
+                    break;
+                }
+                case Relativity::Offset:
+                {
+                    std::string const& parent = node.offset_from_node.value();
+                    glm::ivec2 offset = std::get<glm::ivec2>(node.relativity_info);
+                    m_system[row][name_to_column(node.node_name)] = 1;
+                    m_system[row][name_to_column(parent)] = -1;
+                    m_system[row][x_col] = offset.x;
+                    m_system[row][y_col] = offset.y;
+                    break;
+                }
+            }
+        }
+    }
+
     // void solve_nodes()
     // {
     //     bool progress = true;
@@ -193,10 +281,18 @@ private:
     //     }
     // }
 
+    std::size_t name_to_column(std::string const& name) const
+    {
+        auto itr = std::find(m_all_node_names.begin(), m_all_node_names.end(), name);
+        return std::distance(m_all_node_names.begin(), itr);
+    }
+
     std::vector<std::string> m_lines{};
     std::map<std::string, Classification> m_nodes{};
     std::map<std::string, glm::ivec2> m_positions{};
 
+    std::vector<std::vector<double>> m_system{};
+    std::set<std::string> m_all_node_names{};
 
     // std::vector<Classification> m_constraints{};
     // std::map<std::string, glm::ivec2> m_known{};
