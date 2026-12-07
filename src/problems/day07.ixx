@@ -27,17 +27,19 @@ public:
 
     bool parse()
     {
+        m_classifications.clear();
+        m_classifications.reserve(m_lines.size());
         m_nodes.clear();
         m_all_node_names.clear();
         for (auto const& line : m_lines)
         {
-            auto classification = classify_line(line);
+            auto& classification = m_classifications.emplace_back(classify_line(line));
 
             // Build set of all node names
             m_all_node_names.emplace(classification.node_name);
             if (classification.relativity == Relativity::Between)
             {
-                auto between = std::get<std::array<std::string, 2>>(classification.relativity_info);
+                auto const& between = std::get<std::array<std::string, 2>>(classification.relativity_info);
                 m_all_node_names.emplace(between[0]);
                 m_all_node_names.emplace(between[1]);
             }
@@ -46,22 +48,17 @@ public:
                 m_all_node_names.emplace(classification.offset_from_node.value());
             }
 
-            // Move the classification into the the nodes collection
-            auto name = classification.node_name;
-            m_nodes[std::move(name)] = std::move(classification);
-
-            // if (classification.relativity == Relativity::ExactLocation)
-            // {
-            //     glm::ivec2 pos = std::get<glm::ivec2>(classification.relativity_info);
-            //     m_known[classification.node_name] = pos;
-            // }
-            // else
-            // {
-            //     m_constraints.push_back(std::move(classification));
-            // }
+            // Index of the line that describes this node (if a node has several lines, the last one wins)
+            m_nodes[classification.node_name] = m_classifications.size() - 1;
         }
 
-        // solve_nodes();
+        // Precompute each node's column index (its position in the sorted set) for O(log n) lookups
+        m_columns.clear();
+        std::size_t column = 0;
+        for (auto const& name : m_all_node_names)
+        {
+            m_columns.emplace(name, column++);
+        }
 
         return true;
     }
@@ -81,10 +78,10 @@ public:
 
         auto solve_for = [this](std::string const& node) -> std::optional<glm::ivec2>
         {
-            auto system = AoC::Solver::solve_linear_system(m_system, m_all_node_names.size());
+            auto system = AoC::Solver::solve_linear_system(std::move(m_system), m_all_node_names.size());
             if (!system.has_value()) return std::nullopt;
 
-            AoC::Solver::LinearSystem solution = system.value();
+            auto const& solution = *system;
 
             auto const col = name_to_column(node);
             auto const pos = solution.value(col);
@@ -122,31 +119,32 @@ private:
 
     Classification classify_line(std::string_view line) const
     {
-        auto node = std::string{ AoC::Parse::split(line, " ")[0] } ;
+        auto const split = AoC::Parse::split(line, " ");
+        auto node = std::string{ split[0] };
         auto ints = AoC::Parse::extract_ints<int>(line);
         if (ints.empty())
         {
-            auto split = AoC::Parse::split(line, " ");
             return { node, Relativity::Between, std::array<std::string, 2>{ std::string{ split[3] }, std::string{ split[5] } }, std::nullopt };
         }
         else
         {
             if (line.contains("at")) return { node, Relativity::ExactLocation, glm::ivec2{ ints[0], ints[1] }, std::nullopt };
-            else return { node, Relativity::Offset, glm::ivec2{ ints[0], ints[1] }, std::string{ AoC::Parse::split(line, " ")[4] } };
+            else return { node, Relativity::Offset, glm::ivec2{ ints[0], ints[1] }, std::string{ split[4] } };
         }
     }
 
     glm::ivec2 get_node_coords(std::string const& node_name)
     {
-        if (m_positions.contains(node_name)) return m_positions[node_name];
+        if (auto const it = m_positions.find(node_name); it != m_positions.end()) return it->second;
 
-        if (!m_nodes.contains(node_name))
+        auto const node_it = m_nodes.find(node_name);
+        if (node_it == m_nodes.end())
         {
             std::println("We don't know anything about node {}", node_name);
             return {};
         }
 
-        Classification node = m_nodes[node_name];
+        Classification const& node = m_classifications[node_it->second];
         switch (node.relativity)
         {
             case Relativity::ExactLocation:
@@ -157,7 +155,7 @@ private:
             }
             case Relativity::Between:
             {
-                auto between = std::get<std::array<std::string, 2>>(node.relativity_info);
+                auto const& between = std::get<std::array<std::string, 2>>(node.relativity_info);
                 glm::ivec2 left = get_node_coords(between[0]);
                 glm::ivec2 right = get_node_coords(between[1]);
                 glm::ivec2 pos{ (left.x + right.x) / 2, (left.y + right.y) / 2 };
@@ -182,8 +180,8 @@ private:
 
     void build_system()
     {
-        // There are m_lines.size() rows in my system, with m_all_node_names.size() + 2 columns per row
-        m_system.resize(m_lines.size());
+        // One row per classified line, with m_all_node_names.size() + 2 columns per row
+        m_system.resize(m_classifications.size());
 
         std::size_t const num_nodes = m_all_node_names.size();
         std::size_t const x_col = num_nodes;
@@ -192,7 +190,7 @@ private:
         for (std::size_t row = 0; row < m_system.size(); ++row)
         {
             m_system[row].resize(num_nodes + 2, 0);
-            Classification node = classify_line(m_lines[row]);
+            Classification const& node = m_classifications[row];
             switch (node.relativity)
             {
                 case Relativity::ExactLocation:
@@ -205,7 +203,7 @@ private:
                 }
                 case Relativity::Between:
                 {
-                    auto between = std::get<std::array<std::string, 2>>(node.relativity_info);
+                    auto const& between = std::get<std::array<std::string, 2>>(node.relativity_info);
                     m_system[row][name_to_column(node.node_name)] = 2;
                     m_system[row][name_to_column(between[0])] = -1;
                     m_system[row][name_to_column(between[1])] = -1;
@@ -227,75 +225,19 @@ private:
         }
     }
 
-    // void solve_nodes()
-    // {
-    //     bool progress = true;
-    //     while (progress)
-    //     {
-    //         progress = false;
-    //         for (auto const& node : m_constraints)
-    //         {
-    //             if (node.relativity == Relativity::Offset)
-    //             {
-    //                 std::string const& parent = node.offset_from_node.value();
-    //                 glm::ivec2 offset = std::get<glm::ivec2>(node.relativity_info);
-    //                 if (m_known.contains(node.node_name) && !m_known.contains(parent))
-    //                 {
-    //                     m_known[parent] = m_known[node.node_name] - offset;
-    //                     progress = true;
-    //                 }
-    //                 else if (m_known.contains(parent) && !m_known.contains(node.node_name))
-    //                 {
-    //                     m_known[node.node_name] = m_known[parent] + offset;
-    //                     progress = true;
-    //                 }
-    //             }
-    //             else if (node.relativity == Relativity::Between)
-    //             {
-    //                 auto between = std::get<std::array<std::string, 2>>(node.relativity_info);
-    //                 std::string const& left = between[0];
-    //                 std::string const& right = between[1];
-    //                 if (m_known.contains(left) && m_known.contains(right) && !m_known.contains(node.node_name))
-    //                 {
-    //                     glm::ivec2 a = m_known[left];
-    //                     glm::ivec2 b = m_known[right];
-    //                     m_known[node.node_name] = glm::ivec2{ (a.x + b.x) / 2, (a.y + b.y) / 2 };
-    //                     progress = true;
-    //                 }
-    //                 else if (m_known.contains(node.node_name) && m_known.contains(left) && !m_known.contains(right))
-    //                 {
-    //                     glm::ivec2 c = m_known[node.node_name];
-    //                     glm::ivec2 a = m_known[left];
-    //                     m_known[right] = 2 * c - a;
-    //                     progress = true;
-    //                 }
-    //                 else if (m_known.contains(node.node_name) && m_known.contains(right) && !m_known.contains(left))
-    //                 {
-    //                     glm::ivec2 c = m_known[node.node_name];
-    //                     glm::ivec2 b = m_known[right];
-    //                     m_known[left] = 2 * c - b;
-    //                     progress = true;
-    //                 }
-    //             }
-    //         }
-    //     }
-    // }
-
     std::size_t name_to_column(std::string const& name) const
     {
-        auto itr = std::find(m_all_node_names.begin(), m_all_node_names.end(), name);
-        return std::distance(m_all_node_names.begin(), itr);
+        return m_columns.at(name);
     }
 
     std::vector<std::string> m_lines{};
-    std::map<std::string, Classification> m_nodes{};
+    std::vector<Classification> m_classifications{}; // one per input line, in input order
+    std::map<std::string, std::size_t> m_nodes{};    // node name -> index into m_classifications
     std::map<std::string, glm::ivec2> m_positions{};
 
     std::vector<std::vector<double>> m_system{};
     std::set<std::string> m_all_node_names{};
-
-    // std::vector<Classification> m_constraints{};
-    // std::map<std::string, glm::ivec2> m_known{};
+    std::map<std::string, std::size_t> m_columns{};
 };
 
 } // namespace AoC::Problems

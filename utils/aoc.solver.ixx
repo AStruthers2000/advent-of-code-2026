@@ -65,7 +65,9 @@ private:
 /// @return The reduced system, or std::nullopt if the input is malformed or the equations are
 ///         inconsistent.
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-std::optional<LinearSystem> solve_linear_system(std::vector<std::vector<double>> augmented_matrix, std::size_t num_variables, double epsilon = 1e-9)
+std::optional<LinearSystem> solve_linear_system(std::vector<std::vector<double>> augmented_matrix,
+                                                std::size_t num_variables,
+                                                double epsilon = 1e-9)
 {
     if (augmented_matrix.empty() || num_variables == 0) return std::nullopt;
 
@@ -76,6 +78,11 @@ std::optional<LinearSystem> solve_linear_system(std::vector<std::vector<double>>
         return std::nullopt;
 
     LinearSystem system{ .num_variables = num_variables, .epsilon = epsilon };
+
+    // Columns where the current pivot row is non-zero. Pivot rows are usually sparse, so updating
+    // only these columns skips most of the work
+    std::vector<std::size_t> pivot_nonzeros;
+    pivot_nonzeros.reserve(num_cols);
 
     std::size_t pivot_row = 0;
     for (std::size_t col = 0; col < num_variables && pivot_row < num_rows; ++col)
@@ -91,7 +98,14 @@ std::optional<LinearSystem> solve_linear_system(std::vector<std::vector<double>>
 
         auto& pivot = augmented_matrix[pivot_row];
         double const scale = 1.0 / pivot[col];
-        for (std::size_t c = col; c < num_cols; ++c) pivot[c] *= scale;
+        pivot_nonzeros.clear();
+        for (std::size_t c = col; c < num_cols; ++c)
+        {
+            if (pivot[c] == 0.0) continue;
+            pivot[c] *= scale;
+            pivot_nonzeros.push_back(c);
+        }
+        pivot[col] = 1.0;
 
         for (std::size_t row = 0; row < num_rows; ++row)
         {
@@ -101,7 +115,7 @@ std::optional<LinearSystem> solve_linear_system(std::vector<std::vector<double>>
             double const factor = target[col];
             if (factor == 0.0) continue;
 
-            for (std::size_t c = col; c < num_cols; ++c)
+            for (std::size_t const c : pivot_nonzeros)
             {
                 target[c] -= factor * pivot[c];
                 if (std::abs(target[c]) <= epsilon) target[c] = 0.0;
