@@ -35,7 +35,7 @@ public:
     {
         std::string p = extract(password);
         std::println("Password={}", p);
-        return 0;
+        return p.size();
     }
 
     std::optional<std::uint64_t> part2()
@@ -44,7 +44,7 @@ public:
         new_password.start += 100000000000000;
         std::string p = extract(new_password);
         std::println("Password={}", p);
-        return 0;
+        return p.size();
     }
 
 private:
