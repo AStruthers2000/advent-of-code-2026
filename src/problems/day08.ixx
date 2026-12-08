@@ -25,21 +25,64 @@ public:
 
     bool parse()
     {
-        return true; // TODO: process m_lines into the shared state used by both parts
+        password.seed = AoC::Parse::split(m_lines[0], " ")[1];
+        password.start = AoC::Parse::extract_ints<std::size_t>(m_lines[1])[0];
+        password.length = AoC::Parse::extract_ints<std::size_t>(m_lines[2])[0];
+        return true;
     }
 
     std::optional<std::uint64_t> part1()
     {
-        return std::nullopt; // TODO: implement day 08 part 1
+        std::string candidate = password.seed;
+        std::size_t const min_password_length{ password.start + password.length };
+
+        int n = 1;
+        while (candidate.size() < min_password_length)
+        {
+            std::string sub = candidate.substr(n - 1, n);
+            std::reverse(sub.begin(), sub.end());
+            candidate += std::string{ sub };
+            n++;
+        }
+
+        std::string p = candidate.substr(password.start - 1, password.length);
+
+        std::println("Password={}", p);
+        return 0;
     }
 
     std::optional<std::uint64_t> part2()
     {
-        return std::nullopt; // TODO: implement day 08 part 2
+        Password new_password = password;
+        new_password.start += 100000000000000;
+        std::string candidate = new_password.seed;
+        std::size_t const min_password_length{ new_password.start + new_password.length };
+
+        int n = 1;
+        while (candidate.size() < min_password_length)
+        {
+            std::string sub = candidate.substr(n - 1, n);
+            std::reverse(sub.begin(), sub.end());
+            candidate += std::string{ sub };
+            n++;
+        }
+
+        std::string p = candidate.substr(new_password.start - 1, new_password.length);
+
+        std::println("Password={}", p);
+        return 0;
     }
 
 private:
+    struct Password
+    {
+        std::string seed{};
+        std::size_t start{};
+        std::size_t length{};
+    };
+
     std::vector<std::string> m_lines{};
+    Password password{};
 };
 
 } // namespace AoC::Problems
