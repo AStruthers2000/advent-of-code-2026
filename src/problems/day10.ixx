@@ -157,7 +157,23 @@ private:
         }
     };
 
-    std::size_t oh_im_gonna_fade_away(BroadcastCoords const& start, AoC::Grid::Grid<Tile> const& grid)
+    struct Node
+    {
+        int f;
+        int g;
+        BroadcastCoords coords;
+    };
+
+    // Min-heap on f; on ties the deeper node (larger g) is explored first
+    struct NodeCompare
+    {
+        bool operator()(Node const& a, Node const& b) const noexcept
+        {
+            return a.f != b.f ? a.f > b.f : a.g < b.g;
+        }
+    };
+
+    std::size_t oh_im_gonna_fade_away(BroadcastCoords const& start, AoC::Grid::Grid<Tile>& grid)
     {
         auto try_move_robot = [&grid](glm::ivec2 const& pos, AoC::Grid::GridDirection const& dir) -> glm::ivec2
         {
@@ -171,49 +187,94 @@ private:
             return pos;
         };
 
-        std::queue<BroadcastCoords> open_list;
-        std::unordered_map<BroadcastCoords, int, BroadcastCoordsHash> visited;
+        auto const shelter_distance = compute_shelter_distances(grid);
 
-        visited[start] = 0;
-        open_list.push(start);
+        // Lower bound on remaining instructions: the farthest robot from its shelter
+        auto heuristic = [&shelter_distance](BroadcastCoords const& coords) -> int
+        {
+            int worst{ 0 };
+            for (auto const& pos : coords)
+            {
+                worst = std::max(worst, shelter_distance.at(pos));
+            }
+            return worst;
+        };
+
+        std::priority_queue<Node, std::vector<Node>, NodeCompare> open_list;
+        std::unordered_map<BroadcastCoords, int, BroadcastCoordsHash> best_g;
+
+        best_g[start] = 0;
+        open_list.push({ heuristic(start), 0, start });
 
         while (!open_list.empty())
         {
-            BroadcastCoords current = open_list.front();
+            Node current = open_list.top();
             open_list.pop();
 
-            // Check if all positions are at a shelter
-            bool all_at_shelter{ true };
-            for (std::size_t i = 0; i < current.size(); ++i)
+            if (current.g > best_g[current.coords]) continue;
+
+            // h == 0 means every robot is standing on a shelter
+            if (heuristic(current.coords) == 0)
             {
-                all_at_shelter &= grid.at(current[i]) == Tile::Shelter;
-            }
-            if (all_at_shelter)
-            {
-                return visited[current];
+                return static_cast<std::size_t>(current.g);
             }
 
-            // Add next step
             using AoC::Grid::GridDirection;
-            for (auto const& dir : { GridDirection::UP, GridDirection::DOWN, GridDirection::LEFT, GridDirection::RIGHT, })
+            for (auto const& dir : { GridDirection::UP, GridDirection::DOWN, GridDirection::LEFT, GridDirection::RIGHT })
             {
-                std::vector<glm::ivec2> next{};
-                next.reserve(current.size());
+                BroadcastCoords next{};
+                next.reserve(current.coords.size());
 
-                for (auto const& pos : current)
+                for (auto const& pos : current.coords)
                 {
                     next.push_back(try_move_robot(pos, dir));
                 }
 
-                if (!visited.contains(next))
+                int const next_g = current.g + 1;
+                auto const it = best_g.find(next);
+                if (it == best_g.end() || next_g < it->second)
                 {
-                    open_list.push(next);
-                    visited[next] = visited[current] + 1;
+                    best_g[next] = next_g;
+                    int const f = next_g + heuristic(next);
+                    open_list.push({ f, next_g, std::move(next) });
                 }
             }
         }
 
         return 0;
+    }
+
+    // Multi-source BFS from every shelter; sectors are sealed off so distances never mix
+    std::unordered_map<glm::ivec2, int, AoC::Math::VecHash> compute_shelter_distances(AoC::Grid::Grid<Tile>& grid)
+    {
+        std::unordered_map<glm::ivec2, int, AoC::Math::VecHash> distance;
+        std::queue<glm::ivec2> open_list;
+
+        grid.for_each([&distance, &open_list](Tile const& element, glm::ivec2 const& pos)
+        {
+            if (element == Tile::Shelter)
+            {
+                distance[pos] = 0;
+                open_list.push(pos);
+            }
+        });
+
+        while (!open_list.empty())
+        {
+            glm::ivec2 const current = open_list.front();
+            open_list.pop();
+
+            for (auto const& [tile, pos, dir] : grid.get_neighbors(current, false))
+            {
+                if (tile != Tile::Crystal && !distance.contains(pos))
+                {
+                    distance[pos] = distance[current] + 1;
+                    open_list.push(pos);
+                }
+            }
+        }
+
+        return distance;
     }
 
     std::vector<std::string> m_lines{};
