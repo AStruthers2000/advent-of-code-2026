@@ -193,6 +193,18 @@ public:
         return neighbors;
     }
 
+    void print_grid(std::function<char(TGrid const&)> const& decode) const
+    {
+        for (int r = 0; r < m_dims.x; ++r)
+        {
+            for (int c = 0; c < m_dims.y; ++c)
+            {
+                std::print("{}", decode(m_data[r][c]));
+            }
+            std::println();
+        }
+    }
+
 private:
     glm::ivec2 m_dims{};
     std::vector<std::vector<TGrid>> m_data{};
